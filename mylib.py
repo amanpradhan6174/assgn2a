@@ -11,41 +11,42 @@ class LCG:
 
 class GaussJordanSolver:
     def __init__(self, matrix):
+        # Copy the matrix so original is safe
         self.mat = [row[:] for row in matrix]
-        self.n = len(matrix)
+        self.n = len(matrix)         # number of equations (rows)
         self.log = []
 
     def print_matrix(self, msg):
+        # Save step message + matrix
         self.log.append(msg)
         for row in self.mat:
-            line = " ".join(f"{x:8.4f}" for x in row)
+            line = " ".join(f"{x:10.4f}" for x in row)
             self.log.append(line)
-        self.log.append('')  # Blank line
+        self.log.append('')
 
     def solve(self):
-        # Step 1: Special pivot for the first column only
-        max_row = 0
-        # Find among rows 0,1,2 the row where abs(mat[.][0]) is largest for column 0
-        for r in range(1, self.n):
-            if abs(self.mat[r]) > abs(self.mat[max_row]):
-                max_row = r
-        # If a11 is 0, swap with row of greatest value in first column
-        if self.mat == 0:
-            self.mat, self.mat[max_row] = self.mat[max_row], self.mat
-            self.print_matrix(f"Swapped row 1 with row {max_row + 1} for first pivot (first column):")
-        else:
-            self.print_matrix("No swap needed for 1st pivot (first column):")
+        for i in range(self.n):  # go through each pivot column
+            # Step 1: pick best pivot row (partial pivoting)
+            max_row = i
+            for r in range(i + 1, self.n):
+                if abs(self.mat[r][i]) > abs(self.mat[max_row][i]):
+                    max_row = r
 
-        # Standard Gauss-Jordan elimination steps
-        for i in range(self.n):
+            # Swap rows if needed
+            if max_row != i:
+                self.mat[i], self.mat[max_row] = self.mat[max_row], self.mat[i]
+                self.print_matrix(f"Swapped row {i+1} with row {max_row+1}")
+            else:
+                self.print_matrix(f"No swap needed for column {i+1}")
+
+            # Step 2: scale pivot row so pivot = 1
             pivot = self.mat[i][i]
             if pivot == 0:
-                raise ValueError("Matrix is singular!")
-            # Make leading coefficient 1
+                raise ValueError(f"Zero pivot at column {i+1}, system may be singular!")
             self.mat[i] = [x / pivot for x in self.mat[i]]
-            self.print_matrix(f"R{i+1} made leading 1:")
+            self.print_matrix(f"Row {i+1} divided by pivot")
 
-            # Eliminate other rows
+            # Step 3: clear column i in all other rows
             for j in range(self.n):
                 if j != i:
                     factor = self.mat[j][i]
@@ -53,11 +54,14 @@ class GaussJordanSolver:
                         self.mat[j][k] - factor * self.mat[i][k]
                         for k in range(self.n + 1)
                     ]
-            self.print_matrix(f"Eliminated column {i+1} in all other rows:")
+            self.print_matrix(f"Cleared column {i+1}")
 
+        # Step 4: take solution (last column)
         solution = [self.mat[i][-1] for i in range(self.n)]
-        self.log.append("Final Solution: " + " ".join(f"x{i+1}={solution[i]:.4f}" for i in range(self.n)))
+        self.log.append("Final Answer: " + " ".join(f"x{i+1}={solution[i]:.4f}" for i in range(self.n)))
         return solution
 
     def get_log(self):
         return "\n".join(self.log)
+
+
